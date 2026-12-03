@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../config/http/api_client.dart';
@@ -361,6 +362,16 @@ class ScannerCubit extends Cubit<ScannerState> {
     emit(const ScannerState());
   }
 
+  /// Ultima lectura parcial de la camara en vivo (para la superposicion AR).
+  final ValueNotifier<ProductLabelDetection?> liveDetection =
+      ValueNotifier<ProductLabelDetection?>(null);
+
+  @override
+  Future<void> close() {
+    liveDetection.dispose();
+    return super.close();
+  }
+
   /// Prueba silenciosa de un fotograma de la camara en vivo: solo OCR local.
   /// Devuelve true (y completa el reconocimiento) si ve una etiqueta solida;
   /// si no, no cambia el estado para seguir escaneando.
@@ -373,10 +384,16 @@ class ScannerCubit extends Cubit<ScannerState> {
       final detection = await const LocalProductOcrService().detectPackage(
         frontImagePath: imagePath,
       );
-      if (detection == null) return false;
+      if (detection == null) {
+        liveDetection.value = null;
+        return false;
+      }
       final hasName = detection.name?.trim().isNotEmpty == true;
       final hasBrand = detection.brand?.trim().isNotEmpty == true;
       final hasBarcode = detection.barcode?.trim().isNotEmpty == true;
+      liveDetection.value = (hasName || hasBarcode || detection.price != null)
+          ? detection
+          : null;
       var solid = (hasName && hasBrand) || hasBarcode;
       if (!solid && hasName) {
         final matches = await _catalog.match(detection);

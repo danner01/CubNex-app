@@ -15,6 +15,7 @@ import '../../../../config/routes/app_routes.dart';
 import '../../blocs/scanner/scanner_cubit.dart';
 import '../../blocs/scanner/scanner_state.dart';
 import '../widgets/scanner_image_preview.dart';
+import '../widgets/community_panel.dart';
 import '../../../business/data/models/product_label_detection.dart';
 
 enum ScannerMode { qr, product }
@@ -586,6 +587,10 @@ class _ProductScanView extends StatelessWidget {
         ],
         const _ProductFocusOverlay(),
         if (!resolving)
+          ArLiveOverlay(
+            listenable: context.read<ScannerCubit>().liveDetection,
+          ),
+        if (!resolving)
           const Align(
             alignment: Alignment.topCenter,
             child: Padding(
@@ -915,8 +920,15 @@ class _ProductResultViewState extends State<_ProductResultView> {
                   onTap: () =>
                       context.go(AppRoutes.product(match.entry.id)),
                 ),
-              const SizedBox(height: 6),
             ],
+            const SizedBox(height: 14),
+            if (sujetoExitoso)
+            CommunityPanel(
+              key: ValueKey(widget.state.productImagePath),
+              detection: detection,
+              imagePath: widget.state.productImagePath,
+            ),
+            const SizedBox(height: 14),
             TextField(
               controller: _queryController,
               textInputAction: TextInputAction.search,
