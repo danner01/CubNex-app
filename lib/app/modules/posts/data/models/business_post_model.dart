@@ -25,6 +25,9 @@ class BusinessPostModel {
     this.precio,
     this.createdAt,
     this.business,
+    this.authorName,
+    this.authorAvatar,
+    this.authorLevel,
   });
 
   final String id;
@@ -50,6 +53,11 @@ class BusinessPostModel {
   final double? precio;
   final DateTime? createdAt;
   final BusinessModel? business;
+  final String? authorName;
+  final String? authorAvatar;
+  final String? authorLevel;
+
+  bool get isClientPost => business == null && authorName != null;
 
   factory BusinessPostModel.fromJson(Map<String, dynamic> json) {
     return BusinessPostModel(
@@ -80,6 +88,9 @@ class BusinessPostModel {
               Map<String, dynamic>.from(json['negocios'] as Map),
             )
           : null,
+      authorName: json['autor'] is Map ? (json['autor'] as Map)['nombre_completo']?.toString() : null,
+      authorAvatar: json['autor'] is Map ? (json['autor'] as Map)['avatar_url']?.toString() : null,
+      authorLevel: json['autor'] is Map ? (json['autor'] as Map)['nivel']?.toString() : null,
     );
   }
 
@@ -112,6 +123,9 @@ class BusinessPostModel {
       precio: precio,
       createdAt: createdAt,
       business: business,
+      authorName: authorName,
+      authorAvatar: authorAvatar,
+      authorLevel: authorLevel,
     );
   }
 

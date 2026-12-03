@@ -14,6 +14,7 @@ import '../../common/blocs/role_mode/role_mode_cubit.dart';
 import '../../common/services/contact_service.dart';
 import '../../common/services/credit_service.dart';
 import '../../common/services/semilla_reward_service.dart';
+import '../../common/services/level_up_service.dart';
 import '../../common/services/tasas/tasas_service.dart';
 import '../../common/services/finanzas/finanzas_service.dart';
 import '../../common/services/apk_update_service.dart';
@@ -77,6 +78,7 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton(ApkDownloadService.new)
     ..registerLazySingleton(ContactService.new)
     ..registerLazySingleton(SemillaRewardService.new)
+    ..registerLazySingleton(() => LevelUpService(sl()))
     ..registerLazySingleton(() => ShareService(apiClient: sl()))
     ..registerLazySingleton(() => CreditService(apiClient: sl()))
     ..registerLazySingleton(() => TasasService(apiClient: sl()))

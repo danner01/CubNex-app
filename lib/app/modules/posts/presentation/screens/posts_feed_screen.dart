@@ -26,6 +26,25 @@ class PostsFeedScreen extends StatelessWidget {
 class _PostsFeedView extends StatelessWidget {
   const _PostsFeedView();
 
+  Future<void> _openComposer(BuildContext context) async {
+    final cubit = context.read<PostsCubit>();
+    final messenger = ScaffoldMessenger.of(context);
+    final text = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _ComposerSheet(),
+    );
+    if (text == null) return;
+    final error = await cubit.publishClientPost(text);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          error ?? 'Publicación enviada. Se mostrará cuando sea aprobada.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -49,9 +68,22 @@ class _PostsFeedView extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Publicaciones premium de negocios, ofertas y novedades.',
+                  'Publicaciones de negocios y de la comunidad, ofertas y novedades.',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.edit_note_rounded),
+                    title: const Text('Publicar en el feed'),
+                    subtitle: const Text(
+                      'Cuesta 1000 puntos y requiere nivel PLATA. '
+                      'Sube de nivel con misiones.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openComposer(context),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 if (state.status == PostsStatus.loading && state.items.isEmpty)
                   const Center(
                     child: Padding(
@@ -119,6 +151,72 @@ class _PostsFeedView extends StatelessWidget {
   }
 }
 
+class _ComposerSheet extends StatefulWidget {
+  const _ComposerSheet();
+
+  @override
+  State<_ComposerSheet> createState() => _ComposerSheetState();
+}
+
+class _ComposerSheetState extends State<_ComposerSheet> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Nueva publicación',
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Costo: 1000 puntos disponibles. Tu publicación será revisada '
+            'antes de aparecer; si se rechaza, recuperas los puntos.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            maxLines: 5,
+            maxLength: 2000,
+            decoration: const InputDecoration(
+              hintText: '¿Qué quieres compartir con la comunidad?',
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                final text = _controller.text.trim();
+                if (text.length >= 3) Navigator.of(context).pop(text);
+              },
+              child: const Text('Publicar (1000 pts)'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PostCard extends StatelessWidget {
   const _PostCard({required this.post});
 
@@ -146,29 +244,49 @@ class _PostCard extends StatelessWidget {
               ),
               backgroundImage: business?.logoUrl?.isNotEmpty == true
                   ? NetworkImage(business!.logoUrl!)
+                  : post.authorAvatar?.isNotEmpty == true
+                  ? NetworkImage(post.authorAvatar!)
                   : null,
-              child: business?.logoUrl?.isNotEmpty == true
+              child:
+                  (business?.logoUrl?.isNotEmpty == true ||
+                      post.authorAvatar?.isNotEmpty == true)
                   ? null
-                  : const Icon(Icons.storefront_rounded),
+                  : Icon(
+                      post.isClientPost
+                          ? Icons.person_rounded
+                          : Icons.storefront_rounded,
+                    ),
             ),
             title: Text(
-              business?.name ?? 'Negocio',
+              business?.name ?? post.authorName ?? 'Negocio',
               style: const TextStyle(fontWeight: FontWeight.w900),
             ),
             subtitle: Text(
-              [business?.province, post.type].whereType<String>().join(' · '),
+              post.isClientPost
+                  ? 'Comunidad · ${(post.authorLevel ?? 'bronce').toUpperCase()}'
+                  : [business?.province, post.type]
+                        .whereType<String>()
+                        .join(' · '),
             ),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.gold.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: const Text(
-                'Premium',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
-              ),
-            ),
+            trailing: post.isClientPost
+                ? null
+                : Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'Premium',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
             onTap: business == null
                 ? null
                 : () => context.go(AppRoutes.store(business.id)),

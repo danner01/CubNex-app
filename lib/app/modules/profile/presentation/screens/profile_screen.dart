@@ -194,8 +194,8 @@ List<Widget> _profileTilesForMode(BuildContext context, RoleMode mode) {
       ),
       _ProfileTile(
         icon: Icons.workspace_premium_outlined,
-        title: 'Puntos y nivel',
-        subtitle: 'Gamificacion, sorteos y cashback.',
+        title: 'Misiones y nivel',
+        subtitle: 'Gana puntos, sube de nivel y desbloquea funciones.',
         onTap: () => context.go(AppRoutes.gamification),
       ),
     ],

@@ -11,6 +11,7 @@ import 'common/entities/user_role.dart';
 import 'common/services/deep_link_service.dart';
 import 'common/services/push_notification_service.dart';
 import 'common/presentation/widgets/semilla_reward_host.dart';
+import 'common/presentation/widgets/level_up_host.dart';
 import 'config/injection/injection.dart';
 import 'config/routes/app_router.dart';
 import 'config/routes/app_routes.dart';
@@ -126,8 +127,10 @@ class ConKkaoApp extends StatelessWidget {
               themeMode: themeMode,
               routerConfig: router,
               builder: (context, child) => SemillaRewardHost(
-                child: TutorialAutoplayHost(
-                  child: child ?? const SizedBox.shrink(),
+                child: LevelUpHost(
+                  child: TutorialAutoplayHost(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             );

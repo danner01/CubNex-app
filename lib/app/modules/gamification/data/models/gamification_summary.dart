@@ -5,10 +5,14 @@ class GamificationSummary {
     required this.totalPurchases,
     required this.totalReviews,
     this.profileName,
+    this.availablePoints = 0,
+    this.pendingLevelUp,
     this.recentMovements = const [],
   });
 
   final int points;
+  final int availablePoints;
+  final String? pendingLevelUp;
   final String level;
   final int totalPurchases;
   final int totalReviews;
@@ -23,6 +27,8 @@ class GamificationSummary {
 
     return GamificationSummary(
       points: _int(profile['puntos_acumulados']),
+      availablePoints: _int(profile['puntos_disponibles']),
+      pendingLevelUp: profile['nivel_pendiente_celebrar']?.toString(),
       level: '${profile['nivel'] ?? 'bronce'}',
       totalPurchases: _int(profile['total_compras']),
       totalReviews: _int(profile['total_resenas']),

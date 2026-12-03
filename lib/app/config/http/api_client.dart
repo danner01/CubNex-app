@@ -49,6 +49,13 @@ class ApiClient {
             'data=${_safePayload(response.data)}',
           );
           handler.next(response);
+          final method = response.requestOptions.method.toUpperCase();
+          final path = response.requestOptions.path;
+          if (method != 'GET' &&
+              !path.contains('auth') &&
+              !path.contains('nivel-celebrado')) {
+            onMutationSuccess?.call();
+          }
         },
         onError: (error, handler) async {
           _debugApi(
@@ -168,6 +175,10 @@ class ApiClient {
   static const _requestStartedAtExtra = 'request_started_at';
   static const _refreshLeeway = Duration(minutes: 5);
   static const _defaultRequestTimeout = Duration(seconds: 22);
+
+  /// Se invoca tras cada mutacion exitosa (POST/PUT/DELETE). La usa
+  /// LevelUpService para revisar si el usuario subio de nivel.
+  static void Function()? onMutationSuccess;
 
   final Dio _dio;
   final FlutterSecureStorage _secureStorage;

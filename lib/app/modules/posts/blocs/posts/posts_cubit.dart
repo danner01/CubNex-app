@@ -81,6 +81,17 @@ class PostsCubit extends Cubit<PostsState> {
     );
   }
 
+  Future<String?> publishClientPost(String content) async {
+    final result = await _apiClient.post<dynamic>(
+      '/publicaciones',
+      data: {'contenido': content.trim()},
+    );
+    if (!result.isSuccess) {
+      return result.error?.message ?? 'No se pudo publicar.';
+    }
+    return null;
+  }
+
   Future<void> loadBusinessPosts(String businessId) async {
     emit(state.copyWith(status: PostsStatus.loading, message: null));
     final result = await _apiClient.get<List<BusinessPostModel>>(

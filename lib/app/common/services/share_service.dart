@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:share_plus/share_plus.dart';
 
 import '../../config/http/api_client.dart';
@@ -40,6 +42,13 @@ class ShareService {
     await Share.share(
       [title, if (message != null && message.isNotEmpty) message, link].join('\n'),
       subject: title,
+    );
+    // Mision de gamificacion: compartir enlaces en redes (el servidor limita y evita duplicados).
+    unawaited(
+      _apiClient.post<dynamic>(
+        '/gamificacion/misiones/compartir_enlace_externo/completar',
+        data: {'tipo': entityType, 'entidad_id': entityId},
+      ),
     );
     return null;
   }
