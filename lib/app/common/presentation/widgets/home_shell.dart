@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -8,14 +8,13 @@ import '../../blocs/active_business/active_business_cubit.dart';
 import '../../blocs/app_session/app_session_cubit.dart';
 import '../../blocs/role_mode/role_mode_cubit.dart';
 import '../../entities/employee_permissions.dart';
+import 'apk_install_prompt.dart';
 import 'auth_required_dialog.dart';
 import 'finanzas_ticker_bar.dart';
 import 'market_app_bar.dart';
 import 'proximity_alert_host.dart';
 
-const _clientAllowlistBusinessRoutes = <String>{
-  AppRoutes.businessWizard,
-};
+const _clientAllowlistBusinessRoutes = <String>{AppRoutes.businessWizard};
 
 class HomeShell extends StatelessWidget {
   const HomeShell({required this.child, super.key});
@@ -38,44 +37,46 @@ class HomeShell extends StatelessWidget {
       });
     }
 
-    return Scaffold(
-      appBar: MarketAppBar(
-        showBackButton: showBackButton,
-        fallbackLocation: expectedHome,
+    return ApkInstallPrompt(
+      child: Scaffold(
+        appBar: MarketAppBar(
+          showBackButton: showBackButton,
+          fallbackLocation: expectedHome,
+        ),
+        body: Column(
+          children: [
+            const FinanceTickerBar(),
+            Expanded(child: ProximityAlertHost(child: child)),
+          ],
+        ),
+        bottomNavigationBar: roleMode == RoleMode.business
+            ? _BusinessBottomBar(
+                location: location,
+                onOpenQuickActions: () => _showBusinessQuickActions(context),
+              )
+            : NavigationBar(
+                selectedIndex: _indexFromLocation(location, items),
+                onDestinationSelected: (index) {
+                  final session = context.read<AppSessionCubit>().state;
+                  final item = items[index];
+                  if (item.protected &&
+                      session.status == AppSessionStatus.guest) {
+                    showAuthRequiredDialog(context);
+                    return;
+                  }
+                  context.go(item.location);
+                },
+                destinations: items
+                    .map(
+                      (item) => NavigationDestination(
+                        icon: Icon(item.icon),
+                        selectedIcon: Icon(item.selectedIcon),
+                        label: item.label,
+                      ),
+                    )
+                    .toList(),
+              ),
       ),
-      body: Column(
-        children: [
-          const FinanceTickerBar(),
-          Expanded(child: ProximityAlertHost(child: child)),
-        ],
-      ),
-      bottomNavigationBar: roleMode == RoleMode.business
-          ? _BusinessBottomBar(
-              location: location,
-              onOpenQuickActions: () => _showBusinessQuickActions(context),
-            )
-          : NavigationBar(
-              selectedIndex: _indexFromLocation(location, items),
-              onDestinationSelected: (index) {
-                final session = context.read<AppSessionCubit>().state;
-                final item = items[index];
-                if (item.protected &&
-                    session.status == AppSessionStatus.guest) {
-                  showAuthRequiredDialog(context);
-                  return;
-                }
-                context.go(item.location);
-              },
-              destinations: items
-                  .map(
-                    (item) => NavigationDestination(
-                      icon: Icon(item.icon),
-                      selectedIcon: Icon(item.selectedIcon),
-                      label: item.label,
-                    ),
-                  )
-                  .toList(),
-            ),
     );
   }
 
@@ -93,11 +94,11 @@ class HomeShell extends StatelessWidget {
     };
   }
 
-bool _isModeHomeMismatch(String location, RoleMode mode) {
+  bool _isModeHomeMismatch(String location, RoleMode mode) {
     return switch (mode) {
       RoleMode.client =>
         (location.startsWith('/business') &&
-            !_clientAllowlistBusinessRoutes.contains(location)) ||
+                !_clientAllowlistBusinessRoutes.contains(location)) ||
             location.startsWith('/delivery'),
       RoleMode.business =>
         location == AppRoutes.home ||
@@ -335,12 +336,12 @@ bool _isModeHomeMismatch(String location, RoleMode mode) {
             _QuickAction(
               icon: Icons.hub_rounded,
               label: 'Red B2B',
-            subtitle: 'Conexiones con otros negocios',
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              context.go(AppRoutes.businessNetwork);
-            },
-          ),
+              subtitle: 'Conexiones con otros negocios',
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                context.go(AppRoutes.businessNetwork);
+              },
+            ),
           if (can(EmployeePermissionKeys.pagosQr) ||
               can(EmployeePermissionKeys.pagosAlias) ||
               can(EmployeePermissionKeys.transferirCreditos))
@@ -364,16 +365,16 @@ bool _isModeHomeMismatch(String location, RoleMode mode) {
               children: [
                 Text(
                   'Acciones rapidas',
-                  style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                  style: Theme.of(
+                    sheetContext,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Atajos del panel de negocio',
                   style: Theme.of(sheetContext).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 Flexible(
@@ -382,11 +383,11 @@ bool _isModeHomeMismatch(String location, RoleMode mode) {
                     itemCount: actions.length,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      childAspectRatio: 1.55,
-                    ),
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 1.55,
+                        ),
                     itemBuilder: (context, index) {
                       final action = actions[index];
                       return Material(
@@ -407,9 +408,7 @@ bool _isModeHomeMismatch(String location, RoleMode mode) {
                                 const Spacer(),
                                 Text(
                                   action.label,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleSmall
+                                  style: Theme.of(context).textTheme.titleSmall
                                       ?.copyWith(fontWeight: FontWeight.w900),
                                 ),
                                 const SizedBox(height: 2),
@@ -447,7 +446,8 @@ class _BusinessBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPanel = location.startsWith('/business/dashboard') ||
+    final isPanel =
+        location.startsWith('/business/dashboard') ||
         location == AppRoutes.businessDashboard;
     final isProfile = location.startsWith(AppRoutes.profile);
     final scheme = Theme.of(context).colorScheme;
@@ -549,9 +549,9 @@ class _BusinessNavButton extends StatelessWidget {
             Text(
               label,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: color,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  ),
+                color: color,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              ),
             ),
           ],
         ),

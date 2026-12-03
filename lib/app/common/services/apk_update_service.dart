@@ -49,6 +49,34 @@ class ApkUpdateService {
     return status.latest;
   }
 
+  /// Ultima APK publicada (para ofrecerla desde la PWA en Android).
+  Future<ApkUpdateInfo?> fetchLatestInfo() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      AppEnvironment.apkUpdateManifestUrl,
+      options: Options(
+        responseType: ResponseType.json,
+        receiveTimeout: const Duration(seconds: 8),
+        sendTimeout: const Duration(seconds: 8),
+      ),
+    );
+    final data = response.data;
+    if (data == null) return null;
+    final version = _cleanVersion('${data['version'] ?? data['tag_name'] ?? ''}');
+    final downloads = data['downloads'];
+    final arm64 = downloads is Map ? _stringOrNull(downloads['arm64V8a']) : null;
+    final downloadUrl =
+        arm64 ?? _stringOrNull(data['downloadUrl'] ?? data['browser_download_url']);
+    if (version.isEmpty || downloadUrl == null) return null;
+    final versionCode = _intOrNull(data['versionCode']);
+    return ApkUpdateInfo(
+      version: _displayVersion(version, versionCode),
+      downloadUrl: downloadUrl,
+      versionCode: versionCode,
+      releaseUrl: _stringOrNull(data['releaseUrl']),
+      source: _stringOrNull(data['source']) ?? 'remote',
+    );
+  }
+
   Future<ApkUpdateStatus> checkForUpdateStatus() async {
     if (kIsWeb) {
       return ApkUpdateStatus(
