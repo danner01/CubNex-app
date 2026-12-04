@@ -19,6 +19,7 @@ class AppRoutes {
   static const billetera = '/billetera';
   static const preferences = '/preferences';
   static const gamification = '/gamification';
+  static const communityContributions = '/gamification/aportes';
   static const promotions = '/promotions';
   static const posts = '/posts';
   static const jobs = '/jobs';

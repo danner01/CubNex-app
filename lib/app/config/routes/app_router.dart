@@ -26,6 +26,7 @@ import '../../modules/favorites/presentation/screens/favorites_screen.dart';
 import '../../modules/finanzas/presentation/screens/finanzas_screen.dart';
 import '../../modules/finanzas/presentation/screens/finanzas_detalle_screen.dart';
 import '../../modules/credits/presentation/screens/credits_screen.dart';
+import '../../modules/gamification/presentation/screens/community_contributions_screen.dart';
 import '../../modules/gamification/presentation/screens/gamification_screen.dart';
 import '../../modules/home/presentation/screens/home_screen.dart';
 import '../../modules/jobs/presentation/screens/business_jobs_screen.dart';
@@ -174,6 +175,10 @@ GoRouter createAppRouter(
           GoRoute(
             path: AppRoutes.gamification,
             builder: (_, __) => const GamificationScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.communityContributions,
+            builder: (_, __) => const CommunityContributionsScreen(),
           ),
           GoRoute(
             path: AppRoutes.promotions,

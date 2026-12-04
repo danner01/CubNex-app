@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../config/injection/injection.dart';
+import '../../../../config/routes/app_routes.dart';
 import '../../blocs/gamification/gamification_cubit.dart';
 import '../../blocs/gamification/gamification_state.dart';
 import '../../data/models/gamification_missions.dart';
@@ -66,6 +68,20 @@ class _GamificationView extends StatelessWidget {
                   )
                 else ...[
                   _LevelCard(overview: overview),
+                  const SizedBox(height: 8),
+                  Card(
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    child: ListTile(
+                      leading: const Icon(Icons.groups_rounded),
+                      title: const Text('Mis aportes a la comunidad'),
+                      subtitle: const Text(
+                        'Productos y precios que aportaste, y sus tendencias.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () =>
+                          context.push(AppRoutes.communityContributions),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   _SectionTitle('Desbloqueos'),
                   ...overview.unlockables.map(_UnlockTile.new),
@@ -93,6 +109,7 @@ class _GamificationView extends StatelessWidget {
                             ).format(movement.createdAt!.toLocal());
                       final negative = movement.points < 0;
                       return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 3),
                         child: ListTile(
                           leading: Icon(
                             negative
@@ -227,6 +244,7 @@ class _UnlockTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      margin: const EdgeInsets.symmetric(vertical: 3),
       child: ListTile(
         leading: Icon(
           item.unlocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
@@ -253,6 +271,7 @@ class _MissionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final done = mission.completed;
     return Card(
+      margin: const EdgeInsets.symmetric(vertical: 3),
       child: ListTile(
         leading: Icon(
           done ? Icons.check_circle_rounded : Icons.flag_outlined,
