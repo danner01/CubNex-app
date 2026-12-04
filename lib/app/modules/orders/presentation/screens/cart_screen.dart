@@ -412,6 +412,7 @@ class _CartViewState extends State<_CartView> {
             telefono: perfil['telefono']?.toString(),
             tipoVehiculo: perfil['tipo_vehiculo']?.toString(),
             calificacion: (perfil['calificacion_promedio'] as num?)?.toDouble(),
+            avatarUrl: perfil['avatar_url']?.toString(),
           ),
         );
       }
@@ -456,6 +457,7 @@ class _CartViewState extends State<_CartView> {
               source: 'conexion',
               province: business?.province,
               municipality: business?.municipality,
+              avatarUrl: business?.logoUrl,
             ),
           );
         }
@@ -486,6 +488,7 @@ class _CartViewState extends State<_CartView> {
             source: 'sistema',
             province: business.province,
             municipality: business.municipality,
+            avatarUrl: business.logoUrl,
           ),
         );
       }
@@ -694,6 +697,12 @@ class _BusinessCartGroup extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
+                  _CartThumb(
+                    imageUrl: selectedDelivery?.avatarUrl,
+                    fallback: Icons.delivery_dining_rounded,
+                    size: 40,
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       selectedDelivery == null
@@ -859,11 +868,11 @@ class _CartItemTile extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: Theme.of(context).colorScheme.secondary,
-              foregroundColor: Theme.of(context).colorScheme.onSecondary,
-              child: const Icon(Icons.inventory_2_outlined),
+            _CartThumb(
+              imageUrl: item.product.imageUrl,
+              fallback: Icons.inventory_2_outlined,
+              size: 56,
+              square: true,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -904,6 +913,45 @@ class _CartItemTile extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CartThumb extends StatelessWidget {
+  const _CartThumb({
+    required this.imageUrl,
+    required this.fallback,
+    required this.size,
+    this.square = false,
+  });
+
+  final String? imageUrl;
+  final IconData fallback;
+  final double size;
+  final bool square;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final placeholder = Container(
+      width: size,
+      height: size,
+      color: scheme.secondary,
+      child: Icon(fallback, color: scheme.onSecondary, size: size * 0.5),
+    );
+    final url = imageUrl?.trim();
+    final child = url == null || url.isEmpty
+        ? placeholder
+        : Image.network(
+            url,
+            width: size,
+            height: size,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => placeholder,
+          );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(square ? 12 : size / 2),
+      child: child,
     );
   }
 }
@@ -1124,22 +1172,14 @@ class _DeliverySelectionSheetState extends State<_DeliverySelectionSheet> {
                             : Theme.of(context).dividerColor,
                       ),
                     ),
-                    leading: CircleAvatar(
-                      radius: 20,
-                      backgroundColor: candidate.source == 'repartidor'
-                          ? Theme.of(context).colorScheme.secondaryContainer
-                          : Theme.of(context).colorScheme.surfaceContainerHighest,
-                      child: Icon(
-                        candidate.source == 'repartidor'
-                            ? Icons.delivery_dining_rounded
-                            : (candidate.source == 'conexion'
-                                ? Icons.hub_outlined
-                                : Icons.public_rounded),
-                        size: 22,
-                        color: candidate.source == 'repartidor'
-                            ? Theme.of(context).colorScheme.onSecondaryContainer
-                            : Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    leading: _CartThumb(
+                      imageUrl: candidate.avatarUrl,
+                      fallback: candidate.source == 'repartidor'
+                          ? Icons.delivery_dining_rounded
+                          : (candidate.source == 'conexion'
+                              ? Icons.hub_outlined
+                              : Icons.public_rounded),
+                      size: 40,
                     ),
                     title: Text(
                       candidate.deliveryBusinessName,

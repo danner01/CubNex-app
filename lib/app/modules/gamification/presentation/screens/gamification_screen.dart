@@ -68,11 +68,18 @@ class _GamificationView extends StatelessWidget {
                   )
                 else ...[
                   _LevelCard(overview: overview),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
                   Card(
-                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    margin: const EdgeInsets.only(bottom: 12),
                     child: ListTile(
-                      leading: const Icon(Icons.groups_rounded),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      leading: _IconBadge(
+                        icon: Icons.groups_rounded,
+                        color: Theme.of(context).colorScheme.secondary,
+                      ),
                       title: const Text('Mis aportes a la comunidad'),
                       subtitle: const Text(
                         'Productos y precios que aportaste, y sus tendencias.',
@@ -82,16 +89,16 @@ class _GamificationView extends StatelessWidget {
                           context.push(AppRoutes.communityContributions),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   _SectionTitle('Desbloqueos'),
                   ...overview.unlockables.map(_UnlockTile.new),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   _SectionTitle('Misiones'),
                   ...overview.missions.map((m) => _MissionTile(mission: m)),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   _SectionTitle('Niveles'),
                   _LevelsTable(overview: overview),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   _SectionTitle('Movimientos recientes'),
                   if (summary == null || summary.recentMovements.isEmpty)
                     const Card(
@@ -109,12 +116,19 @@ class _GamificationView extends StatelessWidget {
                             ).format(movement.createdAt!.toLocal());
                       final negative = movement.points < 0;
                       return Card(
-                        margin: const EdgeInsets.symmetric(vertical: 3),
+                        margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
-                          leading: Icon(
-                            negative
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                          leading: _IconBadge(
+                            icon: negative
                                 ? Icons.shopping_bag_outlined
                                 : Icons.stars_rounded,
+                            color: negative
+                                ? Colors.redAccent
+                                : Theme.of(context).colorScheme.secondary,
                           ),
                           title: Text(movement.description ?? movement.type),
                           subtitle: Text(date),
@@ -147,7 +161,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: 12),
     child: Text(
       text,
       style: Theme.of(
@@ -243,23 +257,108 @@ class _UnlockTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = item.unlocked ? Colors.green : scheme.onSurfaceVariant;
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      child: ListTile(
-        leading: Icon(
-          item.unlocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
-          color: item.unlocked ? Colors.green : null,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _IconBadge(
+              icon: item.unlocked
+                  ? Icons.lock_open_rounded
+                  : Icons.lock_outline_rounded,
+              color: color,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item.description,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _Pill(
+                        text: 'Nivel ${item.requiredLevel.toUpperCase()}',
+                        color: scheme.secondary,
+                      ),
+                      if (item.cost > 0)
+                        _Pill(
+                          text: '${item.cost} pts por uso',
+                          color: scheme.tertiary,
+                        ),
+                      _Pill(
+                        text: item.unlocked ? 'Activo' : 'Bloqueado',
+                        color: color,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        title: Text(item.title),
-        subtitle: Text(
-          '${item.description}\nNivel ${item.requiredLevel.toUpperCase()}'
-          '${item.cost > 0 ? ' · ${item.cost} pts por uso' : ''}',
-        ),
-        isThreeLine: true,
-        trailing: Text(item.unlocked ? 'Activo' : 'Bloqueado'),
       ),
     );
   }
+}
+
+class _IconBadge extends StatelessWidget {
+  const _IconBadge({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Icon(icon, color: color),
+  );
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: color,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 }
 
 class _MissionTile extends StatelessWidget {
@@ -269,45 +368,89 @@ class _MissionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final done = mission.completed;
+    final canDo = mission.clientReportable && !done;
+    final color = done ? Colors.green : scheme.secondary;
+    final progress = mission.limit <= 0
+        ? 0.0
+        : (mission.done / mission.limit).clamp(0.0, 1.0);
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      child: ListTile(
-        leading: Icon(
-          done ? Icons.check_circle_rounded : Icons.flag_outlined,
-          color: done ? Colors.green : null,
-        ),
-        title: Text(mission.title),
-        subtitle: Text(
-          '${mission.description}\n'
-          '${mission.daily ? 'Hoy' : 'Única vez'}: '
-          '${mission.done}/${mission.limit}',
-        ),
-        isThreeLine: true,
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '+${mission.points}',
-              style: const TextStyle(fontWeight: FontWeight.w900),
-            ),
-            if (mission.clientReportable && !done)
-              InkWell(
-                onTap: () => _run(context),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    'Hacer',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w800,
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: canDo ? () => _run(context) : null,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _IconBadge(
+                    icon: done
+                        ? Icons.check_circle_rounded
+                        : Icons.flag_outlined,
+                    color: color,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          mission.title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          mission.description,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
                     ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  _Pill(text: '+${mission.points} pts', color: color),
+                ],
               ),
-          ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 7,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${mission.daily ? 'Hoy' : 'Única vez'} · '
+                    '${mission.done}/${mission.limit}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+              if (canDo) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.tonal(
+                    onPressed: () => _run(context),
+                    child: const Text('Hacer'),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
-        onTap: mission.clientReportable && !done ? () => _run(context) : null,
       ),
     );
   }

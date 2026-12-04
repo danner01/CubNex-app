@@ -11,6 +11,7 @@ class CartDeliverySelection {
     this.telefono,
     this.tipoVehiculo,
     this.calificacion,
+    this.avatarUrl,
   });
 
   final String deliveryBusinessId;
@@ -24,6 +25,7 @@ class CartDeliverySelection {
   final String? telefono;
   final String? tipoVehiculo;
   final double? calificacion;
+  final String? avatarUrl;
 
   CartDeliverySelection copyWith({
     String? deliveryBusinessId,
@@ -37,6 +39,7 @@ class CartDeliverySelection {
     String? telefono,
     String? tipoVehiculo,
     double? calificacion,
+    String? avatarUrl,
   }) {
     return CartDeliverySelection(
       deliveryBusinessId: deliveryBusinessId ?? this.deliveryBusinessId,
@@ -50,6 +53,7 @@ class CartDeliverySelection {
       telefono: telefono ?? this.telefono,
       tipoVehiculo: tipoVehiculo ?? this.tipoVehiculo,
       calificacion: calificacion ?? this.calificacion,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
     );
   }
 
@@ -66,6 +70,7 @@ class CartDeliverySelection {
       'telefono': telefono,
       'tipo_vehiculo': tipoVehiculo,
       'calificacion': calificacion,
+      'avatar_url': avatarUrl,
     };
   }
 
@@ -82,6 +87,7 @@ class CartDeliverySelection {
       telefono: json['telefono']?.toString(),
       tipoVehiculo: json['tipo_vehiculo']?.toString(),
       calificacion: (json['calificacion'] as num?)?.toDouble(),
+      avatarUrl: json['avatar_url']?.toString(),
     );
   }
 }
