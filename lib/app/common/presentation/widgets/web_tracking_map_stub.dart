@@ -13,6 +13,7 @@ class WebTrackingMap extends StatelessWidget {
     this.onMarkerTap,
     this.onLoadError,
     this.interactive = true,
+    this.followCenter = false,
     super.key,
   });
 
@@ -24,6 +25,7 @@ class WebTrackingMap extends StatelessWidget {
   final ValueChanged<String>? onMarkerTap;
   final VoidCallback? onLoadError;
   final bool interactive;
+  final bool followCenter;
 
   @override
   Widget build(BuildContext context) => const WebMapUnavailable();

@@ -20,6 +20,7 @@ class WebTrackingMap extends StatefulWidget {
     this.onMarkerTap,
     this.onLoadError,
     this.interactive = true,
+    this.followCenter = false,
     super.key,
   });
 
@@ -31,6 +32,7 @@ class WebTrackingMap extends StatefulWidget {
   final ValueChanged<String>? onMarkerTap;
   final VoidCallback? onLoadError;
   final bool interactive;
+  final bool followCenter;
 
   @override
   State<WebTrackingMap> createState() => _WebTrackingMapState();
@@ -64,6 +66,7 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
   @override
   void didUpdateWidget(covariant WebTrackingMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.followCenter) return;
     final document = _mapDocument(widget.latitude, widget.longitude);
     if (document != _document) {
       _document = document;
@@ -108,6 +111,7 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
     final token = AppEnvironment.mapboxAccessToken;
     final configuration = jsonEncode({
       'mapId': _mapId,
+      'follow': widget.followCenter,
       'center': [longitude, latitude],
       'markers': [
         for (final marker in widget.markers)
@@ -174,7 +178,7 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
           paint: { 'line-color': route.color, 'line-width': route.width, 'line-opacity': 0.88 },
         });
       }
-      const markers = config.markers.length
+      const markers = config.follow ? [] : config.markers.length
         ? config.markers
         : [{ id: 'center', coordinates: center, color: '#D32F2F' }];
       for (const marker of markers) {
@@ -187,7 +191,15 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
         });
       }
     });
+    if (config.follow) {
+      map.on('moveend', (event) => {
+        if (!event.originalEvent) return;
+        const c = map.getCenter();
+        window.parent.postMessage(JSON.stringify({ mapId: config.mapId, event: 'tap', latitude: c.lat, longitude: c.lng }), '*');
+      });
+    }
     map.on('click', (event) => {
+      if (config.follow) map.easeTo({ center: event.lngLat, duration: 200 });
       window.parent.postMessage(JSON.stringify({
         mapId: config.mapId,
         event: 'tap',

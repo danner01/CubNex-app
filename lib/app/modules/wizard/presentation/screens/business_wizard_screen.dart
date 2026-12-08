@@ -2803,6 +2803,7 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
                               ? WebTrackingMap(
                                   latitude: _latitude,
                                   longitude: _longitude,
+                                  followCenter: true,
                                   onMapTap: (point) => setState(() {
                                     _latitude = point.latitude;
                                     _longitude = point.longitude;
@@ -2815,6 +2816,17 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
                               ),
                               zoom: _zoom,
                             ),
+                            onMapIdleListener: (_) async {
+                              final map = _mapboxMap;
+                              if (map == null) return;
+                              final camera = await map.getCameraState();
+                              final c = camera.center.coordinates;
+                              if (!mounted) return;
+                              setState(() {
+                                _longitude = c.lng.toDouble();
+                                _latitude = c.lat.toDouble();
+                              });
+                            },
                             onMapCreated: (mapboxMap) {
                               _mapboxMap = mapboxMap;
                               mapboxMap.addInteraction(
@@ -2824,6 +2836,12 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
                                     _longitude = coordinates.lng.toDouble();
                                     _latitude = coordinates.lat.toDouble();
                                   });
+                                  mapboxMap.flyTo(
+                                    CameraOptions(
+                                      center: Point(coordinates: coordinates),
+                                    ),
+                                    MapAnimationOptions(duration: 200),
+                                  );
                                 }),
                                 interactionID: 'business_location_tap',
                               );
