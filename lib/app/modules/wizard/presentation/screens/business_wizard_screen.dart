@@ -2752,6 +2752,8 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
   static const _maxZoom = 19.0;
 
   MapboxMap? _mapboxMap;
+  final _centerHandle = WebMapCenterHandle();
+  Timer? _centerPoll;
   late double _latitude = widget.initialLatitude ?? _defaultLatitude;
   late double _longitude = widget.initialLongitude ?? _defaultLongitude;
   late double _zoom = widget.initialLatitude == null ? 13.5 : 16;
@@ -2765,6 +2767,28 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
     if (_tokenReady) {
       MapboxOptions.setAccessToken(AppEnvironment.mapboxAccessToken);
     }
+    _centerPoll = Timer.periodic(const Duration(milliseconds: 400), (_) {
+      _syncCenterFromMap();
+    });
+  }
+
+  @override
+  void dispose() {
+    _centerPoll?.cancel();
+    super.dispose();
+  }
+
+  void _syncCenterFromMap() {
+    final center = _centerHandle.readCenter?.call();
+    if (center == null || !mounted) return;
+    if ((center.latitude - _latitude).abs() < 0.000001 &&
+        (center.longitude - _longitude).abs() < 0.000001) {
+      return;
+    }
+    setState(() {
+      _latitude = center.latitude;
+      _longitude = center.longitude;
+    });
   }
 
   @override
@@ -2795,7 +2819,7 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
             Text('Ubicacion del negocio', style: theme.textTheme.titleLarge),
             const SizedBox(height: 6),
             const Text(
-              'Toca el mapa para fijar el punto exacto o usa la ubicacion actual del dispositivo.',
+              'Arrastra el mapa hasta dejar el pin en el negocio. Las coordenadas de abajo deben cambiar antes de confirmar.',
             ),
             const SizedBox(height: 14),
             ClipRRect(
@@ -2810,6 +2834,7 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
                                   latitude: _latitude,
                                   longitude: _longitude,
                                   followCenter: true,
+                                  centerHandle: _centerHandle,
                                   onMapTap: (point) => setState(() {
                                     _latitude = point.latitude;
                                     _longitude = point.longitude;
@@ -2853,11 +2878,13 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
                               );
                             },
                           ),
-                          Center(
-                            child: Icon(
-                              Icons.location_pin,
-                              color: theme.colorScheme.error,
-                              size: 42,
+                          const IgnorePointer(
+                            child: Center(
+                              child: Icon(
+                                Icons.location_pin,
+                                color: Colors.red,
+                                size: 42,
+                              ),
                             ),
                           ),
                           Positioned(
@@ -2927,12 +2954,26 @@ class _LocationPickerSheetState extends State<_LocationPickerSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: FilledButton.icon(
-                    onPressed: () => Navigator.of(context).pop(
-                      _PickedLocation(
-                        latitude: _latitude,
-                        longitude: _longitude,
-                      ),
-                    ),
+                    onPressed: () async {
+                      _syncCenterFromMap();
+                      var latitude = _latitude;
+                      var longitude = _longitude;
+                      try {
+                        final camera = await _mapboxMap?.getCameraState();
+                        final coordinates = camera?.center.coordinates;
+                        if (coordinates != null) {
+                          latitude = coordinates.lat.toDouble();
+                          longitude = coordinates.lng.toDouble();
+                        }
+                      } catch (_) {}
+                      if (!context.mounted) return;
+                      Navigator.of(context).pop(
+                        _PickedLocation(
+                          latitude: latitude,
+                          longitude: longitude,
+                        ),
+                      );
+                    },
                     icon: const Icon(Icons.check),
                     label: const Text('Usar punto'),
                   ),

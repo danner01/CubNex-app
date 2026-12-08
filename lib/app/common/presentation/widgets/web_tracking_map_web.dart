@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:html' as html;
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/widgets.dart';
@@ -21,6 +22,7 @@ class WebTrackingMap extends StatefulWidget {
     this.onLoadError,
     this.interactive = true,
     this.followCenter = false,
+    this.centerHandle,
     super.key,
   });
 
@@ -33,6 +35,7 @@ class WebTrackingMap extends StatefulWidget {
   final VoidCallback? onLoadError;
   final bool interactive;
   final bool followCenter;
+  final WebMapCenterHandle? centerHandle;
 
   @override
   State<WebTrackingMap> createState() => _WebTrackingMapState();
@@ -60,7 +63,26 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
       ..style.pointerEvents = widget.interactive ? 'auto' : 'none'
       ..title = 'Mapa de Mapbox';
     ui_web.platformViewRegistry.registerViewFactory(_viewType, (_) => _iframe);
+    widget.centerHandle?.readCenter = _readIframeCenter;
     _messages = html.window.onMessage.listen(_handleMessage);
+  }
+
+  ({double latitude, double longitude})? _readIframeCenter() {
+    try {
+      final win = _iframe.contentWindow;
+      if (win == null) return null;
+      final raw = win['__pickedCenter'];
+      if (raw.isUndefinedOrNull) return null;
+      final lat = raw['lat'];
+      final lng = raw['lng'];
+      if (lat.isUndefinedOrNull || lng.isUndefinedOrNull) return null;
+      return (
+        latitude: (lat as JSNumber).toDartDouble,
+        longitude: (lng as JSNumber).toDartDouble,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -79,6 +101,9 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
 
   @override
   void dispose() {
+    if (widget.centerHandle?.readCenter == _readIframeCenter) {
+      widget.centerHandle?.readCenter = null;
+    }
     _messages?.cancel();
     super.dispose();
   }
@@ -88,8 +113,9 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
 
   void _handleMessage(html.MessageEvent event) {
     final data = event.data;
-    if (data is! String) return;
-    final decoded = jsonDecode(data);
+    final text = data is String ? data : data?.toString();
+    if (text == null || !text.startsWith('{')) return;
+    final decoded = jsonDecode(text);
     if (decoded is! Map || decoded['mapId'] != _mapId) return;
     if (decoded['event'] == 'tap') {
       final latitude = decoded['latitude'];
@@ -163,8 +189,31 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
       trackUserLocation: true,
       showUserHeading: true,
     }), 'top-right');
+    function publishCenter() {
+      try {
+        const c = map.getCenter();
+        window.__pickedCenter = { lat: c.lat, lng: c.lng };
+      } catch (e) {}
+    }
+    function notify(payload) {
+      const text = JSON.stringify(payload);
+      try { window.parent.postMessage(text, '*'); } catch (e) {}
+      try { if (window.top && window.top !== window) window.top.postMessage(text, '*'); } catch (e) {}
+    }
+    map.on('move', publishCenter);
+    map.on('moveend', () => {
+      publishCenter();
+      if (!window.__pickedCenter) return;
+      notify({
+        mapId: config.mapId,
+        event: 'tap',
+        latitude: window.__pickedCenter.lat,
+        longitude: window.__pickedCenter.lng,
+      });
+    });
     map.on('load', () => {
-      window.parent.postMessage(JSON.stringify({ mapId: config.mapId, event: 'ready' }), '*');
+      publishCenter();
+      notify({ mapId: config.mapId, event: 'ready' });
       for (const route of config.routes) {
         const sourceId = 'route-' + route.id;
         map.addSource(sourceId, {
@@ -187,33 +236,27 @@ class _WebTrackingMapState extends State<WebTrackingMap> {
           .addTo(map);
         pin.getElement().addEventListener('click', (event) => {
           event.stopPropagation();
-          window.parent.postMessage(JSON.stringify({ mapId: config.mapId, event: 'marker', id: marker.id }), '*');
+          notify({ mapId: config.mapId, event: 'marker', id: marker.id });
         });
       }
     });
-    if (config.follow) {
-      map.on('moveend', (event) => {
-        if (!event.originalEvent) return;
-        const c = map.getCenter();
-        window.parent.postMessage(JSON.stringify({ mapId: config.mapId, event: 'tap', latitude: c.lat, longitude: c.lng }), '*');
-      });
-    }
     map.on('click', (event) => {
       if (config.follow) map.easeTo({ center: event.lngLat, duration: 200 });
-      window.parent.postMessage(JSON.stringify({
+      publishCenter();
+      notify({
         mapId: config.mapId,
         event: 'tap',
         latitude: event.lngLat.lat,
         longitude: event.lngLat.lng,
-      }), '*');
+      });
     });
     map.on('error', (error) => {
       if (error && error.error) {
-        window.parent.postMessage(JSON.stringify({
+        notify({
           mapId: config.mapId,
           event: 'loadError',
           message: String(error.error.message || error.error),
-        }), '*');
+        });
       }
     });
   </script>

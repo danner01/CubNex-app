@@ -14,6 +14,7 @@ class WebTrackingMap extends StatelessWidget {
     this.onLoadError,
     this.interactive = true,
     this.followCenter = false,
+    this.centerHandle,
     super.key,
   });
 
@@ -26,6 +27,7 @@ class WebTrackingMap extends StatelessWidget {
   final VoidCallback? onLoadError;
   final bool interactive;
   final bool followCenter;
+  final WebMapCenterHandle? centerHandle;
 
   @override
   Widget build(BuildContext context) => const WebMapUnavailable();

@@ -1,3 +1,8 @@
+/// Permite leer el centro real del mapa web sin depender de postMessage.
+class WebMapCenterHandle {
+  ({double latitude, double longitude})? Function()? readCenter;
+}
+
 class WebMapMarker {
   const WebMapMarker({
     required this.id,
