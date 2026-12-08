@@ -1100,8 +1100,8 @@ class _BusinessWizardViewState extends State<_BusinessWizardView> {
             ? 'Agrega el nombre del primer producto.'
             : 'Agrega el nombre del primer servicio o elemento.';
       }
-      if (price == null || price <= 0) {
-        return 'Agrega un precio valido.';
+      if (price != null && price < 0) {
+        return 'El precio no es valido.';
       }
     }
     return null;
@@ -1154,7 +1154,7 @@ class _BusinessWizardViewState extends State<_BusinessWizardView> {
     if (_isCurrencyExchangeBusiness(state)) return 'Tasas iniciales';
     final category = _selectedBusinessType(state)?.parentCategory;
     if (category == 'servicio' || category == 'transporte') {
-      return 'Primer servicio';
+      return 'Primer servicio o producto';
     }
     if (category == 'gastronomia') return 'Primer plato o oferta';
     if (category == 'inmobiliaria') return 'Primera publicacion';
@@ -1600,13 +1600,32 @@ class _BusinessWizardViewState extends State<_BusinessWizardView> {
         data['municipio'] ?? data['localidad'] ?? data['place'] ?? data['city'];
 
     if (!mounted) return;
-    if (address is String && address.isNotEmpty) {
-      _addressController.text = address;
+    final candidates = <String>[
+      if (municipality is String) municipality,
+      if (data['municipio_candidatos'] is List)
+        ...(data['municipio_candidatos'] as List).map((e) => e.toString()),
+    ];
+    final provinceText = province is String ? province : null;
+    final matchedProvince =
+        _matchProvince(provinceText) ??
+        candidates.map(_matchProvince).whereType<String>().firstOrNull;
+    String? matchedMunicipality;
+    for (final candidate in candidates) {
+      matchedMunicipality = _matchMunicipality(candidate, matchedProvince);
+      if (matchedMunicipality != null) break;
     }
-    _applyProvinceMunicipality(
-      province: province is String ? province : null,
-      municipality: municipality is String ? municipality : null,
-    );
+
+    setState(() {
+      if (address is String && address.isNotEmpty) {
+        _addressController.text = address;
+      }
+      _addressSuggestions = const [];
+      _addressSearchMessage = null;
+      _applyProvinceMunicipality(
+        province: matchedProvince,
+        municipality: matchedMunicipality,
+      );
+    });
   }
 }
 
@@ -2073,6 +2092,50 @@ enum _FirstItemMode {
     };
   }
 
+  List<String> get categoryOptions {
+    return switch (this) {
+      _FirstItemMode.packagedProduct => const [
+        'Alimentos',
+        'Bebidas',
+        'Aseo y hogar',
+        'Electronica',
+        'Ropa y calzado',
+        'Belleza y salud',
+        'Otros',
+      ],
+      _FirstItemMode.food => const [
+        'Plato fuerte',
+        'Entrante',
+        'Postre',
+        'Bebida',
+        'Combo',
+        'Otros',
+      ],
+      _FirstItemMode.service => const [
+        'Belleza y cuidado',
+        'Reparaciones',
+        'Hogar',
+        'Educacion',
+        'Salud',
+        'Eventos',
+        'Otros',
+      ],
+      _FirstItemMode.transport => const [
+        'Taxi',
+        'Mensajeria',
+        'Carga',
+        'Mudanza',
+        'Otros',
+      ],
+      _FirstItemMode.listing => const [
+        'Venta',
+        'Alquiler',
+        'Permuta',
+        'Otros',
+      ],
+    };
+  }
+
   String get priceLabel {
     return switch (this) {
       _FirstItemMode.transport => 'Precio base',
@@ -2325,12 +2388,28 @@ class _FirstItemStep extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        TextFormField(
-          controller: categoryController,
-          decoration: InputDecoration(
-            labelText: mode.categoryLabel,
-            hintText: mode.categoryHint,
-          ),
+        Builder(
+          builder: (context) {
+            final options = [...mode.categoryOptions];
+            final current = categoryController.text.trim();
+            if (current.isNotEmpty && !options.contains(current)) {
+              options.insert(options.length - 1, current);
+            }
+            return DropdownButtonFormField<String>(
+              key: ValueKey('cat-$current'),
+              initialValue: current.isEmpty ? null : current,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: mode.categoryLabel,
+                hintText: 'Selecciona una categoria',
+              ),
+              items: [
+                for (final o in options)
+                  DropdownMenuItem(value: o, child: Text(o)),
+              ],
+              onChanged: (value) => categoryController.text = value ?? '',
+            );
+          },
         ),
         const SizedBox(height: 12),
         TextFormField(
@@ -2350,12 +2429,13 @@ class _FirstItemStep extends StatelessWidget {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: InputDecoration(labelText: mode.priceLabel),
+                decoration: InputDecoration(
+                  labelText: '${mode.priceLabel} (opcional)',
+                ),
                 validator: (value) {
-                  if (!requiredNow) return null;
-                  final parsed = double.tryParse(
-                    (value ?? '').trim().replaceAll(',', '.'),
-                  );
+                  final text = (value ?? '').trim();
+                  if (text.isEmpty) return null;
+                  final parsed = double.tryParse(text.replaceAll(',', '.'));
                   if (parsed == null || parsed < 0) {
                     return 'Precio invalido';
                   }
@@ -2380,15 +2460,18 @@ class _FirstItemStep extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: stockController,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: mode.stockLabel,
-            hintText: mode.stockHint,
+        if (mode != _FirstItemMode.service &&
+            mode != _FirstItemMode.transport) ...[
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: stockController,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: mode.stockLabel,
+              hintText: mode.stockHint,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

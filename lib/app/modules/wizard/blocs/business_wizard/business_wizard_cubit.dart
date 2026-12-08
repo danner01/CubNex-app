@@ -173,8 +173,7 @@ class BusinessWizardCubit extends Cubit<BusinessWizardState> {
         createdBusinessId = result.data;
         if (createdBusinessId != null &&
             createdBusinessId.isNotEmpty &&
-            firstItemName?.trim().isNotEmpty == true &&
-            firstItemPrice != null) {
+            firstItemName?.trim().isNotEmpty == true) {
           final itemResult = await _apiClient
               .post<dynamic>(
                 '/productos',
@@ -184,7 +183,7 @@ class BusinessWizardCubit extends Cubit<BusinessWizardState> {
                   'slug': _slug(firstItemName),
                   'marca': _emptyToNull(firstItemBrand),
                   'descripcion': _emptyToNull(firstItemDescription),
-                  'precio': firstItemPrice,
+                  'precio': firstItemPrice ?? 0,
                   'moneda': firstItemCurrency,
                   'stock': firstItemStock,
                   'imagenes': firstItemImageUrls.take(3).toList(),
