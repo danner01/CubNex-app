@@ -75,6 +75,15 @@ class AppSessionCubit extends Cubit<AppSessionState> {
     }
   }
 
+  Future<void> refreshSession() async {
+    try {
+      final result = await _authRepository.me().timeout(_restoreTimeout);
+      if (result.isSuccess && result.data != null && !isClosed) {
+        _emitAuthenticated(result.data!);
+      }
+    } catch (_) {}
+  }
+
   Future<void> setSession(AuthSession session) async {
     await _apiClient
         .saveSession(

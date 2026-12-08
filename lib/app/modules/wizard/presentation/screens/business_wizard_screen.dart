@@ -11,6 +11,7 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../../../common/presentation/widgets/web_tracking_map.dart';
+import '../../../../common/blocs/app_session/app_session_cubit.dart';
 import '../../../../common/blocs/role_mode/role_mode_cubit.dart';
 import '../../../../common/presentation/widgets/auth_required_dialog.dart';
 import '../../../../config/environment/app_environment.dart';
@@ -386,7 +387,12 @@ class _BusinessWizardViewState extends State<_BusinessWizardView> {
           showSnackOrAuthDialog(context, state.message);
         }
         if (state.status == BusinessWizardStatus.success) {
-          await context.read<RoleModeCubit>().setMode(RoleMode.business);
+          final session = context.read<AppSessionCubit>();
+          await session.refreshSession();
+          if (!context.mounted) return;
+          final roleMode = context.read<RoleModeCubit>();
+          roleMode.syncWithRole(session.state.role);
+          await roleMode.setMode(RoleMode.business);
           if (!context.mounted) return;
           await _showSignupPromo(context);
           if (!context.mounted) return;
