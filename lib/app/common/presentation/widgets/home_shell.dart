@@ -38,44 +38,173 @@ class HomeShell extends StatelessWidget {
     }
 
     return ApkInstallPrompt(
-      child: Scaffold(
-        appBar: MarketAppBar(
-          showBackButton: showBackButton,
-          fallbackLocation: expectedHome,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isDesktop = constraints.maxWidth >= _kDesktopBreakpoint;
+          if (isDesktop) {
+            return _buildDesktop(
+              context,
+              location,
+              roleMode,
+              items,
+              expectedHome,
+              showBackButton,
+              child,
+            );
+          }
+          return _buildMobile(
+            context,
+            location,
+            roleMode,
+            items,
+            expectedHome,
+            showBackButton,
+            child,
+          );
+        },
+      ),
+    );
+  }
+
+  static const double _kDesktopBreakpoint = 768.0;
+
+  Widget _buildMobile(
+    BuildContext context,
+    String location,
+    RoleMode roleMode,
+    List<_ShellItem> items,
+    String expectedHome,
+    bool showBackButton,
+    Widget child,
+  ) {
+    return Scaffold(
+      appBar: MarketAppBar(
+        showBackButton: showBackButton,
+        fallbackLocation: expectedHome,
+      ),
+      body: Column(
+        children: [
+          const FinanceTickerBar(),
+          Expanded(child: ProximityAlertHost(child: child)),
+        ],
+      ),
+      bottomNavigationBar: roleMode == RoleMode.business
+          ? _BusinessBottomBar(
+              location: location,
+              onOpenQuickActions: () => _showBusinessQuickActions(context),
+            )
+          : NavigationBar(
+              selectedIndex: _indexFromLocation(location, items),
+              onDestinationSelected: (index) {
+                final session = context.read<AppSessionCubit>().state;
+                final item = items[index];
+                if (item.protected &&
+                    session.status == AppSessionStatus.guest) {
+                  showAuthRequiredDialog(context);
+                  return;
+                }
+                context.go(item.location);
+              },
+              destinations: items
+                  .map(
+                    (item) => NavigationDestination(
+                      icon: Icon(item.icon),
+                      selectedIcon: Icon(item.selectedIcon),
+                      label: item.label,
+                    ),
+                  )
+                  .toList(),
+            ),
+    );
+  }
+
+  Widget _buildDesktop(
+    BuildContext context,
+    String location,
+    RoleMode roleMode,
+    List<_ShellItem> items,
+    String expectedHome,
+    bool showBackButton,
+    Widget child,
+  ) {
+    final selectedIndex = _indexFromLocation(location, items);
+    final scheme = Theme.of(context).colorScheme;
+    final railDestinations = <NavigationRailDestination>[
+      for (final item in items)
+        NavigationRailDestination(
+          icon: Icon(item.icon),
+          selectedIcon: Icon(item.selectedIcon),
+          label: Text(item.label),
         ),
-        body: Column(
-          children: [
-            const FinanceTickerBar(),
-            Expanded(child: ProximityAlertHost(child: child)),
-          ],
+      if (roleMode == RoleMode.business)
+        const NavigationRailDestination(
+          icon: Icon(Icons.add_rounded),
+          selectedIcon: Icon(Icons.add_rounded),
+          label: Text('Acciones rápidas'),
         ),
-        bottomNavigationBar: roleMode == RoleMode.business
-            ? _BusinessBottomBar(
-                location: location,
-                onOpenQuickActions: () => _showBusinessQuickActions(context),
-              )
-            : NavigationBar(
-                selectedIndex: _indexFromLocation(location, items),
-                onDestinationSelected: (index) {
-                  final session = context.read<AppSessionCubit>().state;
-                  final item = items[index];
-                  if (item.protected &&
-                      session.status == AppSessionStatus.guest) {
-                    showAuthRequiredDialog(context);
-                    return;
-                  }
-                  context.go(item.location);
-                },
-                destinations: items
-                    .map(
-                      (item) => NavigationDestination(
-                        icon: Icon(item.icon),
-                        selectedIcon: Icon(item.selectedIcon),
-                        label: item.label,
-                      ),
-                    )
-                    .toList(),
+    ];
+    return Scaffold(
+      appBar: MarketAppBar(
+        showBackButton: showBackButton,
+        fallbackLocation: expectedHome,
+      ),
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NavigationRail(
+            selectedIndex: selectedIndex,
+            onDestinationSelected: (index) {
+              if (index >= items.length) {
+                _showBusinessQuickActions(context);
+                return;
+              }
+              final item = items[index];
+              final session = context.read<AppSessionCubit>().state;
+              if (item.protected &&
+                  session.status == AppSessionStatus.guest) {
+                showAuthRequiredDialog(context);
+                return;
+              }
+              context.go(item.location);
+            },
+            labelType: NavigationRailLabelType.all,
+            groupAlignment: -0.95,
+            backgroundColor: scheme.surface,
+            leading: SafeArea(
+              child: Column(
+                children: [
+                  const SizedBox(height: 16),
+                  const Text(
+                    'ConKkao',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    roleMode.name.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
+            ),
+            destinations: railDestinations,
+          ),
+          const VerticalDivider(thickness: 1, width: 1),
+          Expanded(
+            child: Column(
+              children: [
+                const FinanceTickerBar(),
+                Expanded(child: ProximityAlertHost(child: child)),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
