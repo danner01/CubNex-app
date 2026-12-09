@@ -311,7 +311,11 @@ class _BusinessDetailViewState extends State<_BusinessDetailView> {
                       _SpecialBusinessOfferCard(business: business),
                     ],
                     const SizedBox(height: 22),
-                    SectionHeader(title: catalogTitle),
+                    SectionHeader(
+                      title: state.products.isEmpty
+                          ? catalogTitle
+                          : '$catalogTitle (${state.products.length})',
+                    ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _searchController,
@@ -370,26 +374,18 @@ class _BusinessDetailViewState extends State<_BusinessDetailView> {
                     else if (filteredProducts.isEmpty)
                       _EmptyProducts(label: 'No hay resultados para ese filtro')
                     else
-                      SizedBox(
-                        height: 238,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: filteredProducts.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(width: 12),
-                          itemBuilder: (context, index) {
-                            final product = filteredProducts[index];
-                            return ProductPreviewCard(
-                              name: product.displayName,
-                              brand: product.brand,
-                              imageUrl: product.imageUrl,
-                              price: product.currentPrice,
-                              currency: product.currency,
-                              rating: product.rating,
-                              onTap: () =>
-                                  context.go(AppRoutes.product(product.id)),
-                            );
-                          },
+                      ...filteredProducts.map(
+                        (product) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: ProductResultTile(
+                            name: product.displayName,
+                            category: product.features['categoria']?.toString(),
+                            imageUrl: product.imageUrl,
+                            price: product.currentPrice,
+                            currency: product.currency,
+                            onTap: () =>
+                                context.go(AppRoutes.product(product.id)),
+                          ),
                         ),
                       ),
                     const SizedBox(height: 22),

@@ -485,6 +485,68 @@ class _StatusPill extends StatelessWidget {
   }
 }
 
+class ProductResultTile extends StatelessWidget {
+  const ProductResultTile({
+    required this.name,
+    this.category,
+    this.imageUrl,
+    this.price,
+    this.currency,
+    this.onTap,
+    super.key,
+  });
+
+  final String name;
+  final String? category;
+  final String? imageUrl;
+  final double? price;
+  final String? currency;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = [
+      if (category != null && category!.trim().isNotEmpty) category!.trim(),
+      price == null
+          ? 'Precio a consultar'
+          : '${price!.toStringAsFixed(0)} ${currency ?? 'CUP'}',
+    ].join(' · ');
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: ListTile(
+        onTap: onTap,
+        leading: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: 52,
+            height: 52,
+            child: imageUrl != null && imageUrl!.isNotEmpty
+                ? CachedNetworkImage(
+                    imageUrl: imageUrl!,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) =>
+                        const Icon(Icons.inventory_2_outlined),
+                  )
+                : const ColoredBox(
+                    color: AppColors.lightSurfaceVariant,
+                    child: Icon(Icons.inventory_2_outlined),
+                  ),
+          ),
+        ),
+        title: Text(
+          name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right_rounded),
+      ),
+    );
+  }
+}
+
 class ProductPreviewCard extends StatelessWidget {
   const ProductPreviewCard({
     required this.name,

@@ -270,7 +270,9 @@ class _HomeViewState extends State<_HomeView> {
                       final product = state.products[index];
                       return ProductPreviewCard(
                         name: product.displayName,
-                        brand: product.brand,
+                        brand:
+                            product.brand ??
+                            product.features['categoria']?.toString(),
                         imageUrl: product.imageUrl,
                         price: product.currentPrice,
                         currency: product.currency,

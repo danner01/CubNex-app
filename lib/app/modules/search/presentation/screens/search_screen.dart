@@ -213,26 +213,20 @@ class _SearchResults extends StatelessWidget {
           const SizedBox(height: 18),
         ],
         if (state.results.products.isNotEmpty) ...[
-          const _MiniSectionTitle('Productos'),
+          const _MiniSectionTitle('Productos y servicios'),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 238,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: state.results.products.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (context, index) {
-                final product = state.results.products[index];
-                return ProductPreviewCard(
-                  name: product.displayName,
-                  brand: product.brand,
-                  imageUrl: product.imageUrl,
-                  price: product.currentPrice,
-                  currency: product.currency,
-                  rating: product.rating,
-                  onTap: () => context.go(AppRoutes.product(product.id)),
-                );
-              },
+          ...state.results.products.map(
+            (product) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ProductResultTile(
+                name: product.displayName,
+                category:
+                    product.features['categoria']?.toString() ?? product.brand,
+                imageUrl: product.imageUrl,
+                price: product.currentPrice,
+                currency: product.currency,
+                onTap: () => context.go(AppRoutes.product(product.id)),
+              ),
             ),
           ),
           const SizedBox(height: 18),
