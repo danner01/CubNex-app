@@ -1,7 +1,7 @@
 name: cubnex_app
 description: "ConKkao mobile marketplace for clients, guests, and business owners."
 publish_to: "none"
-version: 0.1.87+104
+version: 0.1.88+105
 
 environment:
   sdk: ^3.9.2
@@ -74,7 +74,6 @@ flutter:
     - assets/icons/conkkao_icon.png
     - assets/currencies/
     - assets/coins/
-    - assets/rendija.jpg
 
 dependency_overrides:
   image: 4.5.4

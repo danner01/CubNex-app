@@ -21,10 +21,8 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   static const _logoSplashSeconds = 1;
-  static const _flyerSeconds = 1;
   static const _safetyTimeoutSeconds = 8;
 
-  bool _showFlyer = false;
   bool _navigated = false;
   Timer? _safetyTimer;
 
@@ -59,9 +57,6 @@ class _SplashScreenState extends State<SplashScreen> {
         .timeout(const Duration(seconds: 4), onTimeout: () => null)
         .catchError((_) => null);
     await Future<void>.delayed(const Duration(seconds: _logoSplashSeconds));
-    if (!mounted || _navigated) return;
-    setState(() => _showFlyer = true);
-    await Future<void>.delayed(const Duration(seconds: _flyerSeconds));
     if (!mounted || _navigated) return;
     final update = await updateFuture;
     if (!mounted || _navigated) return;
@@ -171,7 +166,7 @@ class _SplashScreenState extends State<SplashScreen> {
       child: Scaffold(
         backgroundColor: Colors.black,
         body: SafeArea(
-          child: _showFlyer ? _buildFlyer() : _buildLogo(),
+          child: _buildLogo(),
         ),
       ),
     );
@@ -214,25 +209,6 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildFlyer() {
-    return Center(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeIn,
-        builder: (_, value, child) {
-          return Opacity(opacity: value, child: child);
-        },
-        child: Image.asset(
-          'assets/rendija.jpg',
-          fit: BoxFit.contain,
-          width: double.infinity,
-          height: double.infinity,
-        ),
-      ),
     );
   }
 }

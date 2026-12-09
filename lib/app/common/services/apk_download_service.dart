@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'apk_update_service.dart';
 
@@ -32,6 +33,7 @@ class ApkDownloadProgress {
 class ApkDownloadService extends ChangeNotifier with WidgetsBindingObserver {
   ApkDownloadService({Dio? dio}) : _dio = dio ?? Dio() {
     WidgetsBinding.instance.addObserver(this);
+    _loadDownloadState();
   }
 
   final Dio _dio;
@@ -47,8 +49,50 @@ class ApkDownloadService extends ChangeNotifier with WidgetsBindingObserver {
   String? _error;
   var _pendingInstall = false;
   AppLifecycleState _lifecycle = AppLifecycleState.resumed;
+  static const _downloadStateKey = 'apk.download.state';
+  static const _downloadUrlKey = 'apk.download.url';
+  static const _downloadReceivedKey = 'apk.download.received';
+  static const _downloadTotalKey = 'apk.download.total';
 
   ApkUpdateInfo? get update => _update;
+
+  Future<void> _loadDownloadState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final url = prefs.getString(_downloadUrlKey);
+      final received = prefs.getInt(_downloadReceivedKey) ?? 0;
+      final total = prefs.getInt(_downloadTotalKey) ?? 0;
+      if (url != null && url.isNotEmpty && received > 0) {
+        _progress = ApkDownloadProgress(
+          received: received,
+          total: total,
+          percent: total > 0 ? (received / total * 100).clamp(0.0, 100.0) : 0,
+        );
+        _phase = ApkDownloadPhase.downloading;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveDownloadState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_update != null && _update!.downloadUrl.isNotEmpty) {
+        await prefs.setString(_downloadUrlKey, _update!.downloadUrl);
+        await prefs.setInt(_downloadReceivedKey, _progress.received);
+        await prefs.setInt(_downloadTotalKey, _progress.total);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _clearDownloadState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_downloadUrlKey);
+      await prefs.remove(_downloadReceivedKey);
+      await prefs.remove(_downloadTotalKey);
+    } catch (_) {}
+  }
+
   File? get file => _file;
   ApkDownloadPhase get phase => _phase;
   ApkDownloadProgress get progress => _progress;
@@ -87,6 +131,23 @@ class ApkDownloadService extends ChangeNotifier with WidgetsBindingObserver {
       await installApk(_file!);
       return;
     }
+
+    // Si hay una descarga pendiente restaurada y coincide la url, reanudarla.
+    final hasPending = _phase == ApkDownloadPhase.downloading &&
+        _progress.received > 0;
+    if (hasPending && _update?.downloadUrl == update.downloadUrl) {
+      _progress = const ApkDownloadProgress(
+        received: 0,
+        total: 0,
+        percent: 0,
+      );
+      notifyListeners();
+      await _downloadApk(update.downloadUrl);
+      return;
+    }
+
+    // Descarga nueva (o url diferente): limpiar estado previo.
+    await _clearDownloadState();
 
     _update = update;
     _error = null;
@@ -141,15 +202,24 @@ class ApkDownloadService extends ChangeNotifier with WidgetsBindingObserver {
   Future<File?> _downloadApk(String url) async {
     _cancelToken = CancelToken();
 
-    final dir = await getTemporaryDirectory();
+    final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/conkkao_update.apk');
 
-    if (await file.exists()) {
+    final resuming = _progress.received > 0;
+
+    if (!resuming && await file.exists()) {
       await file.delete();
     }
 
+    final headers = <String, String>{
+      'Accept': 'application/octet-stream',
+    };
+    if (resuming) {
+      headers['Range'] = 'bytes=${_progress.received}-';
+    }
+
     var expectedTotal = 0;
-    var receivedTotal = 0;
+    var receivedTotal = _progress.received;
 
     await _dio.download(
       url,
@@ -158,24 +228,27 @@ class ApkDownloadService extends ChangeNotifier with WidgetsBindingObserver {
       options: Options(
         receiveTimeout: const Duration(minutes: 30),
         sendTimeout: const Duration(seconds: 30),
-        headers: {'Accept': 'application/octet-stream'},
+        headers: headers,
       ),
       onReceiveProgress: (received, total) {
         if (_phase == ApkDownloadPhase.cancelled) return;
         if (total > 0) {
           expectedTotal = total;
-          receivedTotal = received;
+          receivedTotal = resuming ? _progress.received + received : received;
           _progress = ApkDownloadProgress(
-            received: received,
+            received: receivedTotal,
             total: total,
-            percent: (received / total * 100).clamp(0.0, 100.0),
+            percent: (receivedTotal / total * 100).clamp(0.0, 100.0),
           );
           notifyListeners();
+          unawaited(_saveDownloadState());
         }
       },
     );
 
     _cancelToken = null;
+
+    await _clearDownloadState();
 
     if (expectedTotal > 0 && receivedTotal < expectedTotal) {
       await file.delete();
